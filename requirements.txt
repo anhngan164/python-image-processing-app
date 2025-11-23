@@ -1,0 +1,4 @@
+customtkinter
+Pillow
+numpy
+opencv-python-headless

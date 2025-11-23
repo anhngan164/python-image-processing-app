@@ -1,0 +1,75 @@
+# ===========================================
+# Python Cache
+# ===========================================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ===========================================
+# Virtual Environments
+# ===========================================
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+
+# ===========================================
+# Build / Packaging / Installer
+# ===========================================
+build/
+dist/
+*.egg-info/
+*.spec
+
+# Nếu dùng PyInstaller, cx_Freeze, Nuitka:
+output/
+*.manifest
+
+# ===========================================
+# Image Processing (file tạm)
+# ===========================================
+# Ignore ảnh kết quả tạm sinh ra trong quá trình xử lý
+*.tmp.png
+*.tmp.jpg
+*.tmp.jpeg
+*.tmp.bmp
+
+# Ignore thư mục cache nếu bạn lưu ảnh tạm
+tmp/
+temp/
+cache/
+output/
+# (Nếu “output/” là nơi export final images thì bỏ dòng này)
+
+# ===========================================
+# Editor / IDE
+# ===========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# PyCharm
+*.iml
+*.iws
+
+# ===========================================
+# Logs / Database / Misc
+# ===========================================
+*.log
+*.sqlite3
+
+# ===========================================
+# OS-generated junk files
+# ===========================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ===========================================
+# Tkinter / CustomTkinter assets
+# (Nếu bạn có folder assets chứa icon/font → KHÔNG ignore!)
+# ===========================================
+# assets/      # <-- ĐỪNG BỎ QUA nếu bạn lưu icon UI
