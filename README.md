@@ -19,6 +19,7 @@ Dành cho team member mới clone dự án về.
 
 git clone https://github.com/huunganmai/mid-term-image-process.git
 cd mid-term-image-process
+git checkout develop
 
 2. Tạo môi trường ảo (Virtual Environment)
 
