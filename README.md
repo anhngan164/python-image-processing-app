@@ -17,8 +17,8 @@ Dành cho team member mới clone dự án về.
 
 1. Clone dự án
 
-git clone <link-repo-cua-ban>
-cd do_an_gk
+git clone https://github.com/huunganmai/mid-term-image-process.git
+cd mid-term-image-process
 
 2. Tạo môi trường ảo (Virtual Environment)
 
