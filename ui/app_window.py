@@ -161,7 +161,7 @@ class App(ctk.CTk):
 
     def apply_robert(self):
         self.apply_processing(edges.robert)
-
+        
     def apply_canny(self):
         self.apply_processing(edges.canny)
 

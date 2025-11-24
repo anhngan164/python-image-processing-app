@@ -5,7 +5,9 @@ def to_grayscale(image):
     # # Kiểm tra nếu ảnh đã là ảnh xám (2 chiều)
     # if len(image.shape) == 2:
     #     return image
-    
+    r, g, b = image[:,:,0], image[:,:,1], image[:,:,2]
+    image = 0.2989 * r + 0.5870 * g + 0.1140 * b
+    return np.round(image) .astype(np.uint8)
     # # Công thức chuẩn: Gray = 0.299*R + 0.587*G + 0.114*B
     # # image là mảng (Height, Width, 3) tương ứng R, G, B
     # r, g, b = image[:,:,0], image[:,:,1], image[:,:,2]
@@ -18,8 +20,6 @@ def to_grayscale(image):
     # # Nếu muốn xử lý tiếp dạng 1 kênh, bạn có thể return gray thôi, 
     # # nhưng UI ImageCanvas đang mong đợi ảnh RGB để hiển thị đẹp.
     # return np.stack((gray,)*3, axis=-1)
-
-    return image
 
 def to_binary(image):
     print("PROCESSING: Executing to_binary...")
