@@ -19,11 +19,11 @@ class App(ctk.CTk):
         
         self.title("Image Processor (DO_AN_GK)")
         self.geometry("1400x900")
-
+    
         # --- STATE MANAGEMENT ---
         self.original_image = None
         self.current_image = None
-
+        self.current_zoom = 1.0   # <--- thêm dòng này
         # --- SETUP UI ---
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
         self.main_container.pack(expand=True, fill="both")
@@ -68,7 +68,7 @@ class App(ctk.CTk):
             img_array = np.array(pil_image)
             self.original_image = img_array.copy()
             self.current_image = img_array.copy()
-
+            self.current_zoom = 1.0   # <--- thêm dòng này
             print("Loaded:", img_array.shape)
             self.image_canvas.display(self.current_image)
             
@@ -161,7 +161,7 @@ class App(ctk.CTk):
 
     def apply_robert(self):
         self.apply_processing(edges.robert)
-        
+
     def apply_canny(self):
         self.apply_processing(edges.canny)
 
@@ -198,17 +198,42 @@ class App(ctk.CTk):
         self.apply_processing(transform.rotate_right)
 
     def zoom_in(self):
-        # Zoom in 20% (factor 1.2)
-        self.apply_processing(transform.zoom, 1.2)
-        
+        """Phóng to ảnh (Zoom in)"""
+        if self.original_image is None:
+            return
+
+        ZOOM_STEP = 1.2          # mỗi lần tăng 20%
+        self.current_zoom *= ZOOM_STEP
+        self.current_zoom = min(self.current_zoom, 10.0)  # giới hạn zoom tối đa x10
+
+        # Zoom dựa trên ảnh gốc để không bị giảm chất lượng
+        new_img = transform.zoom(self.original_image, self.current_zoom)
+        self.current_image = new_img
+
+        self.image_canvas.display(self.current_image)
+        self.update_image_info()
+
     def zoom_out(self):
-        # Zoom out 20% (factor 0.8)
-        self.apply_processing(transform.zoom, 0.8)
+        """Thu nhỏ ảnh (Zoom out)"""
+        if self.original_image is None:
+            return
+
+        ZOOM_STEP = 1.2          # cùng step với zoom_in
+        self.current_zoom /= ZOOM_STEP
+        self.current_zoom = max(self.current_zoom, 0.2)  # không cho nhỏ hơn 20% ảnh gốc
+
+        new_img = transform.zoom(self.original_image, self.current_zoom)
+        self.current_image = new_img
+
+        self.image_canvas.display(self.current_image)
+        self.update_image_info()
 
     def reset_zoom(self):
-        # Khôi phục về ảnh gốc ban đầu
+        """Khôi phục về mức zoom 1.0 (ảnh gốc)"""
         if self.original_image is not None:
             print("VIEW: Reset Zoom (Revert to Original)")
+            self.current_zoom = 1.0
+            # dùng luôn ảnh gốc
             self.current_image = self.original_image.copy()
             self.image_canvas.display(self.current_image)
             self.update_image_info()
