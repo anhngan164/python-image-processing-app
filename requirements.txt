@@ -7,3 +7,5 @@ scipy
 =======
 scipy
 >>>>>>> feature/zom_image
+
+scikit-image>=0.22.0
