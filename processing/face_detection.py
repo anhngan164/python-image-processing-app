@@ -8,4 +8,6 @@ def detect_faces(image):
     # faces = face_cascade.detectMultiScale(gray, 1.1, 4)
     # for (x, y, w, h) in faces: cv2.rectangle(...)
     image = image + 2
+    image = image - 2
+    image = image * 1
     return image
