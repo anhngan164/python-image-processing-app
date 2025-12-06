@@ -7,4 +7,5 @@ def detect_faces(image):
     # gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
     # faces = face_cascade.detectMultiScale(gray, 1.1, 4)
     # for (x, y, w, h) in faces: cv2.rectangle(...)
+    
     return image
