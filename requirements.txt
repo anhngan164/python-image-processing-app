@@ -2,5 +2,10 @@ customtkinter
 Pillow
 numpy
 opencv-python-headless
+<<<<<<< HEAD
 scipy
+=======
+scipy
+>>>>>>> feature/zom_image
+
 scikit-image>=0.22.0
