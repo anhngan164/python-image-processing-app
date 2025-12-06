@@ -56,10 +56,10 @@ class RightPanel(ctk.CTkFrame):
         
         self.add_section_label("Adjustments")
         self.add_label("Brightness:")
-        self.add_slider(from_=0.5, to=2.0, command=self.app.apply_brightness)
+        self.add_slider(from_= 1, to= 20, command=self.app.apply_brightness, step = 1)
         
         self.add_label("Blur Intensity:")
-        self.add_slider(from_=0, to=10, command=self.app.apply_blur)
+        self.add_slider(from_= 1, to= 20, command=self.app.apply_blur, step = 1 )
 
     def show_edge_options(self):
         self.clear_widgets()
@@ -135,8 +135,25 @@ class RightPanel(ctk.CTkFrame):
         btn.pack(fill="x", pady=5)
         return btn
 
-    def add_slider(self, from_, to, command=None):
+    def add_slider(self, from_, to, command=None, step=None):
+        """
+        Tạo slider với tuỳ chọn `step` (kích thước chia nhỏ nhất).
+        - Nếu `step` được cung cấp, sẽ tính `number_of_steps` cho CTkSlider.
+        - `step` có thể là số thực (ví dụ 1/20) hoặc số nguyên.
+        """
         # Slider không cần click handler kiểu nút, nó trả về value liên tục
-        slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command)
+        slider_kwargs = {}
+        if step is not None:
+            # Tính số chia (số bước) dựa trên khoảng và kích thước bước
+            try:
+                total_range = float(to) - float(from_)
+                steps = int(round(total_range / float(step)))
+                if steps > 0:
+                    slider_kwargs['number_of_steps'] = steps
+            except Exception:
+                # Nếu có lỗi chuyển đổi, bỏ qua number_of_steps
+                pass
+
+        slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command, **slider_kwargs)
         slider.pack(fill="x", pady=5)
         return slider
