@@ -24,6 +24,10 @@ class App(ctk.CTk):
         self.original_image = None
         self.current_image = None
         self.current_zoom = 1.0   # <--- thêm dòng này
+        # History stacks for undo/redo (store image numpy arrays)
+        self.undo_stack = []
+        self.redo_stack = []
+        self.max_history = 20
         # --- SETUP UI ---
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
         self.main_container.pack(expand=True, fill="both")
@@ -69,6 +73,9 @@ class App(ctk.CTk):
             self.original_image = img_array.copy()
             self.current_image = img_array.copy()
             self.current_zoom = 1.0   # <--- thêm dòng này
+            # Clear history when loading a new image
+            self.undo_stack = []
+            self.redo_stack = []
             print("Loaded:", img_array.shape)
             self.image_canvas.display(self.current_image)
             
@@ -83,6 +90,72 @@ class App(ctk.CTk):
         if hasattr(self.bottom_toolbar, 'update_size') and self.current_image is not None:
             h, w, _ = self.current_image.shape
             self.bottom_toolbar.update_size(w, h)
+
+    # --- HISTORY / UNDO-REDO / RESET ---
+    def _push_undo(self):
+        """Push current image to undo stack (make a copy)."""
+        if self.current_image is None:
+            return
+        try:
+            self.undo_stack.append(self.current_image.copy())
+            # limit history
+            if len(self.undo_stack) > self.max_history:
+                self.undo_stack.pop(0)
+        except Exception as e:
+            print(f"UNDO PUSH ERROR: {e}")
+
+    def reset_image(self):
+        """Khôi phục ảnh về trạng thái gốc ban đầu.
+
+        Ghi nhận trạng thái hiện tại vào undo để có thể hoàn tác nếu cần.
+        """
+        if self.original_image is not None:
+            print("ACTION: Resetting image to original state.")
+            # save current to undo
+            self._push_undo()
+            # clear redo
+            self.redo_stack = []
+            self.current_image = self.original_image.copy()
+            self.image_canvas.display(self.current_image)
+            self.update_image_info()
+        else:
+            print("WARNING: Cannot reset, no original image loaded.")
+
+    def undo(self):
+        """Undo: restore previous image state from undo stack."""
+        if not self.undo_stack:
+            print("UNDO: nothing to undo")
+            return
+        try:
+            # current -> redo
+            if self.current_image is not None:
+                self.redo_stack.append(self.current_image.copy())
+
+            prev = self.undo_stack.pop()
+            self.current_image = prev
+            self.image_canvas.display(self.current_image)
+            self.update_image_info()
+            print("UNDO: restored previous state")
+        except Exception as e:
+            print(f"UNDO ERROR: {e}")
+
+    def redo(self):
+        """Redo: restore image from redo stack."""
+        if not self.redo_stack:
+            print("REDO: nothing to redo")
+            return
+        try:
+            # current -> undo
+            if self.current_image is not None:
+                self.undo_stack.append(self.current_image.copy())
+
+            nxt = self.redo_stack.pop()
+            self.current_image = nxt
+            self.image_canvas.display(self.current_image)
+            self.update_image_info()
+            print("REDO: reapplied state")
+        except Exception as e:
+            print(f"REDO ERROR: {e}")
     
     def close_image(self):
         """Reset ứng dụng về trạng thái ban đầu"""
@@ -124,12 +197,17 @@ class App(ctk.CTk):
             return
 
         try:
+            # 0. Lưu trạng thái hiện tại vào undo trước khi thay đổi
+            self._push_undo()
+            # sau khi thay đổi, redo stack không còn hợp lệ
+            self.redo_stack = []
+
             # 1. Gọi hàm xử lý từ module processing
             new_image = processing_func(self.current_image, *args)
-            
+
             # 2. Cập nhật state
             self.current_image = new_image
-            
+
             # 3. Render lại UI
             self.image_canvas.display(self.current_image)
             self.update_image_info()
@@ -201,6 +279,9 @@ class App(ctk.CTk):
         """Phóng to ảnh (Zoom in)"""
         if self.original_image is None:
             return
+        # Save current to undo and clear redo
+        self._push_undo()
+        self.redo_stack = []
 
         ZOOM_STEP = 1.2          # mỗi lần tăng 20%
         self.current_zoom *= ZOOM_STEP
@@ -217,6 +298,9 @@ class App(ctk.CTk):
         """Thu nhỏ ảnh (Zoom out)"""
         if self.original_image is None:
             return
+        # Save current to undo and clear redo
+        self._push_undo()
+        self.redo_stack = []
 
         ZOOM_STEP = 1.2          # cùng step với zoom_in
         self.current_zoom /= ZOOM_STEP
@@ -231,6 +315,9 @@ class App(ctk.CTk):
     def reset_zoom(self):
         """Khôi phục về mức zoom 1.0 (ảnh gốc)"""
         if self.original_image is not None:
+            # save current state so user can undo this action
+            self._push_undo()
+            self.redo_stack = []
             print("VIEW: Reset Zoom (Revert to Original)")
             self.current_zoom = 1.0
             # dùng luôn ảnh gốc
