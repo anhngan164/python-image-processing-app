@@ -40,9 +40,44 @@ class TopToolbar(ctk.CTkFrame):
         )
         self.btn_close.pack(side="left", padx=10, pady=20)
 
+        # Nút Reset Image
+        self.btn_reset = ctk.CTkButton(
+            self,
+            text="Reset Image",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            width=120,
+            height=40,
+            fg_color="#c0392b", # Màu đỏ
+            hover_color="#e74c3c",
+            command=self.app.reset_image
+        )
+        self.btn_reset.pack(side="right", padx=10, pady=5)
+
+        # Nút Redo
+        self.btn_redo = ctk.CTkButton(
+            self,
+            text="Redo",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            width=100,
+            height=40,
+            command=self.app.redo
+        )
+        self.btn_redo.pack(side="right", padx=10, pady=5)
+
+        # Nút Undo
+        self.btn_undo = ctk.CTkButton(
+            self,
+            text="Undo",
+            font=ctk.CTkFont(size=14, weight="bold"),
+            width=100,
+            height=40,
+            command=self.app.undo
+        )
+        self.btn_undo.pack(side="right", padx=10, pady=5)
+
         # Label tiêu đề (Optional)
-        self.label_title = ctk.CTkLabel(self, text="Image Processor v1.0", text_color="gray50")
-        self.label_title.pack(side="right", padx=20)
+        # self.label_title = ctk.CTkLabel(self, text="Image Processor v1.0", text_color="gray50")
+        # self.label_title.pack(side="right", padx=20)
 
     def open_image_dialog(self):
         """Mở hộp thoại chọn file"""
