@@ -12,6 +12,8 @@ from .bottom_toolbar import BottomToolbar
 
 from processing import color, edges, filters, noise, segmentation, transform, face_detection
 from utils import image_helpers
+import numpy as np
+from PIL import Image as PILImage
 
 class App(ctk.CTk):
     def __init__(self):
@@ -77,7 +79,8 @@ class App(ctk.CTk):
             self.undo_stack = []
             self.redo_stack = []
             print("Loaded:", img_array.shape)
-            self.image_canvas.display(self.current_image)
+            # Preserve current view (zoom & pan) when loading — user requested keeping view
+            self.image_canvas.display(self.current_image, fit=False)
             
             if hasattr(self.bottom_toolbar, 'update_size'):
                 h, w, _ = img_array.shape
@@ -97,7 +100,14 @@ class App(ctk.CTk):
         if self.current_image is None:
             return
         try:
-            self.undo_stack.append(self.current_image.copy())
+            # Normalize stored images to numpy arrays to avoid type/reference issues
+            img = self.current_image
+            if isinstance(img, PILImage.Image):
+                arr = np.array(img)
+            else:
+                # ensure we have a proper numpy array copy
+                arr = np.array(img, copy=True)
+            self.undo_stack.append(arr.copy())
             # limit history
             if len(self.undo_stack) > self.max_history:
                 self.undo_stack.pop(0)
@@ -116,7 +126,7 @@ class App(ctk.CTk):
             # clear redo
             self.redo_stack = []
             self.current_image = self.original_image.copy()
-            self.image_canvas.display(self.current_image)
+            self.image_canvas.display(self.current_image, fit=False)
             self.update_image_info()
         else:
             print("WARNING: Cannot reset, no original image loaded.")
@@ -127,13 +137,19 @@ class App(ctk.CTk):
             print("UNDO: nothing to undo")
             return
         try:
-            # current -> redo
+            # current -> redo (store as numpy copy)
             if self.current_image is not None:
-                self.redo_stack.append(self.current_image.copy())
+                cur = self.current_image
+                if isinstance(cur, PILImage.Image):
+                    cur_arr = np.array(cur)
+                else:
+                    cur_arr = np.array(cur, copy=True)
+                self.redo_stack.append(cur_arr.copy())
 
             prev = self.undo_stack.pop()
-            self.current_image = prev
-            self.image_canvas.display(self.current_image)
+            # restore a copy to avoid aliasing
+            self.current_image = np.array(prev, copy=True)
+            self.image_canvas.display(self.current_image, fit=False)
             self.update_image_info()
             print("UNDO: restored previous state")
         except Exception as e:
@@ -145,13 +161,18 @@ class App(ctk.CTk):
             print("REDO: nothing to redo")
             return
         try:
-            # current -> undo
+            # current -> undo (store as numpy copy)
             if self.current_image is not None:
-                self.undo_stack.append(self.current_image.copy())
+                cur = self.current_image
+                if isinstance(cur, PILImage.Image):
+                    cur_arr = np.array(cur)
+                else:
+                    cur_arr = np.array(cur, copy=True)
+                self.undo_stack.append(cur_arr.copy())
 
             nxt = self.redo_stack.pop()
-            self.current_image = nxt
-            self.image_canvas.display(self.current_image)
+            self.current_image = np.array(nxt, copy=True)
+            self.image_canvas.display(self.current_image, fit=False)
             self.update_image_info()
             print("REDO: reapplied state")
         except Exception as e:
@@ -198,6 +219,12 @@ class App(ctk.CTk):
 
         try:
             # 0. Lưu trạng thái hiện tại vào undo trước khi thay đổi
+            # Capture current view so we can restore it after pixel changes
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+
             self._push_undo()
             # sau khi thay đổi, redo stack không còn hợp lệ
             self.redo_stack = []
@@ -205,11 +232,20 @@ class App(ctk.CTk):
             # 1. Gọi hàm xử lý từ module processing
             new_image = processing_func(self.current_image, *args)
 
+            # Normalize result to numpy array (some processors may return PIL.Image)
+            if isinstance(new_image, PILImage.Image):
+                new_image = np.array(new_image)
+
             # 2. Cập nhật state
             self.current_image = new_image
 
-            # 3. Render lại UI
-            self.image_canvas.display(self.current_image)
+            # 3. Render lại UI — preserve view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
             self.update_image_info()
             
         except Exception as e:
@@ -276,54 +312,33 @@ class App(ctk.CTk):
         self.apply_processing(transform.rotate_right)
 
     def zoom_in(self):
-        """Phóng to ảnh (Zoom in)"""
-        if self.original_image is None:
+        """View zoom in: increase canvas zoom (doesn't modify image pixels)."""
+        if self.current_image is None:
             return
-        # Save current to undo and clear redo
-        self._push_undo()
-        self.redo_stack = []
-
-        ZOOM_STEP = 1.2          # mỗi lần tăng 20%
-        self.current_zoom *= ZOOM_STEP
-        self.current_zoom = min(self.current_zoom, 10.0)  # giới hạn zoom tối đa x10
-
-        # Zoom dựa trên ảnh gốc để không bị giảm chất lượng
-        new_img = transform.zoom(self.original_image, self.current_zoom)
-        self.current_image = new_img
-
-        self.image_canvas.display(self.current_image)
-        self.update_image_info()
+        # Use the ImageCanvas view zoom so the image can be panned when larger than view
+        try:
+            self.image_canvas.zoom_in()
+        except Exception as e:
+            print(f"ZOOM IN ERROR: {e}")
 
     def zoom_out(self):
-        """Thu nhỏ ảnh (Zoom out)"""
-        if self.original_image is None:
+        """View zoom out: decrease canvas zoom (doesn't modify image pixels)."""
+        if self.current_image is None:
             return
-        # Save current to undo and clear redo
-        self._push_undo()
-        self.redo_stack = []
-
-        ZOOM_STEP = 1.2          # cùng step với zoom_in
-        self.current_zoom /= ZOOM_STEP
-        self.current_zoom = max(self.current_zoom, 0.2)  # không cho nhỏ hơn 20% ảnh gốc
-
-        new_img = transform.zoom(self.original_image, self.current_zoom)
-        self.current_image = new_img
-
-        self.image_canvas.display(self.current_image)
-        self.update_image_info()
+        try:
+            self.image_canvas.zoom_out()
+        except Exception as e:
+            print(f"ZOOM OUT ERROR: {e}")
 
     def reset_zoom(self):
-        """Khôi phục về mức zoom 1.0 (ảnh gốc)"""
-        if self.original_image is not None:
-            # save current state so user can undo this action
-            self._push_undo()
-            self.redo_stack = []
-            print("VIEW: Reset Zoom (Revert to Original)")
-            self.current_zoom = 1.0
-            # dùng luôn ảnh gốc
-            self.current_image = self.original_image.copy()
-            self.image_canvas.display(self.current_image)
-            self.update_image_info()
+        """Reset view zoom: refit current image to canvas (100%)."""
+        if self.current_image is None:
+            return
+        try:
+            # preserve view per user's preference: do not re-fit, keep current zoom/pan
+            self.image_canvas.display(self.current_image, fit=False)
+        except Exception as e:
+            print(f"RESET ZOOM ERROR: {e}")
 
     # 7. SAVE
     def save_image(self):
