@@ -32,6 +32,8 @@ class App(ctk.CTk):
         self.max_history = 20
         # Face detection reference folder
         self.reference_faces_folder = None
+        # Base image for slider operations (brightness/blur)
+        self.slider_base_image = None
         # --- SETUP UI ---
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
         self.main_container.pack(expand=True, fill="both")
@@ -220,6 +222,11 @@ class App(ctk.CTk):
             return
 
         try:
+            # Clear slider base when applying other processing (unlock for new operation)
+            if self.slider_base_image is not None:
+                print("Clearing slider base - switching to new operation")
+                self.slider_base_image = None
+            
             # 0. Lưu trạng thái hiện tại vào undo trước khi thay đổi
             # Capture current view so we can restore it after pixel changes
             try:
@@ -263,10 +270,89 @@ class App(ctk.CTk):
         self.apply_processing(color.to_binary)
 
     def apply_brightness(self, value):
-        self.apply_processing(color.adjust_brightness, value)
+        """Apply brightness adjustment using slider base image to avoid accumulation."""
+        if self.current_image is None:
+            return
+        
+        # Save base image on first slider interaction (lock it for this adjustment session)
+        if self.slider_base_image is None:
+            self.slider_base_image = self.current_image.copy()
+            print(f"Locked base image for brightness adjustment")
+        
+        try:
+            # Capture view before processing
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+            
+            # Apply brightness to base image (not accumulated)
+            new_image = color.adjust_brightness(self.slider_base_image, value)
+            
+            # Update current image
+            self.current_image = new_image
+            
+            # Render with preserved view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
+            self.update_image_info()
+        except Exception as e:
+            print(f"BRIGHTNESS ERROR: {e}")
 
     def apply_blur(self, value):
-        self.apply_processing(color.adjust_blur, value)
+        """Apply blur adjustment using slider base image to avoid accumulation."""
+        if self.current_image is None:
+            return
+        
+        # Save base image on first slider interaction (lock it for this adjustment session)
+        if self.slider_base_image is None:
+            self.slider_base_image = self.current_image.copy()
+            print(f"Locked base image for blur adjustment")
+        
+        try:
+            # Capture view before processing
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+            
+            # Apply blur to base image (not accumulated)
+            new_image = color.adjust_blur(self.slider_base_image, value)
+            
+            # Update current image
+            self.current_image = new_image
+            
+            # Render with preserved view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
+            self.update_image_info()
+        except Exception as e:
+            print(f"BLUR ERROR: {e}")
+    
+    def finalize_slider_adjustment(self):
+        """Called when slider is released - push to undo stack but keep base locked."""
+        if self.slider_base_image is not None:
+            # Push the base image to undo (before adjustment)
+            try:
+                arr = np.array(self.slider_base_image, copy=True)
+                self.undo_stack.append(arr.copy())
+                if len(self.undo_stack) > self.max_history:
+                    self.undo_stack.pop(0)
+            except Exception as e:
+                print(f"FINALIZE SLIDER ERROR: {e}")
+            
+            # Clear redo stack
+            self.redo_stack = []
+            # DON'T clear slider_base_image - keep it locked for continuous adjustment
+            print("Slider adjustment saved to undo (base still locked for further adjustments).")
 
     # 2. EDGE
     def apply_sobel(self):

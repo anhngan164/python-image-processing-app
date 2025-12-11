@@ -61,20 +61,21 @@ def mean_filter(image, ksize=3):
     return np.clip(mean_val, 0, 255).astype(np.uint8)
 
 def adjust_blur(image, value):
-    print(f"PROCESSING: Applying optimized blur with kernel size {value}...")
+    print(f"PROCESSING: Applying blur with kernel size {value}...")
     k = int(value)
     
-    if k < 1:
+    # Return original image if kernel size is 1 (no blur)
+    if k <= 1:
         return image
+    
+    # Ensure kernel size is odd
     if k % 2 == 0:
         k += 1
-
-    blur = image
-    for _ in range(3):
-        blur = mean_filter(blur, k)
-
-    image = blur
-    return image
+    
+    # Apply mean filter once (not 3 times to avoid excessive blur)
+    blur = mean_filter(image, k)
+    
+    return blur
 
 
 def adjust_brightness(image, value):

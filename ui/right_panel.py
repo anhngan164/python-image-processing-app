@@ -57,10 +57,14 @@ class RightPanel(ctk.CTkFrame):
         
         self.add_section_label("Adjustments")
         self.add_label("Brightness:")
-        self.add_slider(from_= 1, to= 20, command=self.app.apply_brightness, step = 1)
+        brightness_slider = self.add_slider(from_=-50, to=50, command=self.app.apply_brightness, step=1, 
+                       on_release=self.app.finalize_slider_adjustment)
+        brightness_slider.set(0)  # Set default to 0 (no brightness change)
         
         self.add_label("Blur Intensity:")
-        self.add_slider(from_= 1, to= 20, command=self.app.apply_blur, step = 1 )
+        blur_slider = self.add_slider(from_=1, to=21, command=self.app.apply_blur, step=1,
+                       on_release=self.app.finalize_slider_adjustment)
+        blur_slider.set(1)  # Set default to 1 (no blur)
 
     def show_edge_options(self):
         self.clear_widgets()
@@ -158,11 +162,12 @@ class RightPanel(ctk.CTkFrame):
         btn.pack(fill="x", pady=5)
         return btn
 
-    def add_slider(self, from_, to, command=None, step=None):
+    def add_slider(self, from_, to, command=None, step=None, on_release=None):
         """
         Tạo slider với tuỳ chọn `step` (kích thước chia nhỏ nhất).
         - Nếu `step` được cung cấp, sẽ tính `number_of_steps` cho CTkSlider.
         - `step` có thể là số thực (ví dụ 1/20) hoặc số nguyên.
+        - `on_release`: callback được gọi khi thả chuột (để finalize adjustment).
         """
         # Slider không cần click handler kiểu nút, nó trả về value liên tục
         slider_kwargs = {}
@@ -179,6 +184,11 @@ class RightPanel(ctk.CTkFrame):
 
         slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command, **slider_kwargs)
         slider.pack(fill="x", pady=5)
+        
+        # Bind release event if callback provided
+        if on_release is not None:
+            slider.bind("<ButtonRelease-1>", lambda e: on_release())
+        
         return slider
 
     def _select_reference_folder(self):
