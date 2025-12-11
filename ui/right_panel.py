@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from tkinter import filedialog
 
 class RightPanel(ctk.CTkFrame):
     """
@@ -91,12 +92,34 @@ class RightPanel(ctk.CTkFrame):
         self.add_section_label("Detection")
         self.add_button("Detect Faces (Haar)", command=lambda: self.handle_click("Detect Faces", self.app.detect_faces))
         
-        ctk.CTkLabel(
-            self.content_frame, 
-            text="Draws rectangles around\ndetected faces.",
-            font=ctk.CTkFont(size=12, slant="italic"),
-            text_color="gray50"
-        ).pack(pady=10)
+        # Reference faces folder picker
+        self.add_section_label("Reference Faces")
+        
+        # Display current folder path
+        self.ref_folder_label = ctk.CTkLabel(
+            self.content_frame,
+            text="No folder selected",
+            font=ctk.CTkFont(size=11),
+            text_color="gray50",
+            wraplength=240,
+            anchor="w"
+        )
+        self.ref_folder_label.pack(fill="x", pady=(5, 5))
+        
+        # Button to select folder
+        self.add_button(
+            "Choose Reference Folder",
+            command=lambda: self.handle_click("Select Folder", self._select_reference_folder),
+            fg_color="#2c3e50",
+            hover_color="#34495e"
+        )
+        
+        # ctk.CTkLabel(
+        #     self.content_frame, 
+        #     text="Draws rectangles around\ndetected faces.",
+        #     font=ctk.CTkFont(size=12, slant="italic"),
+        #     text_color="gray50"
+        # ).pack(pady=10)
 
     def show_segmentation_options(self):
         self.clear_widgets()
@@ -157,3 +180,28 @@ class RightPanel(ctk.CTkFrame):
         slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command, **slider_kwargs)
         slider.pack(fill="x", pady=5)
         return slider
+
+    def _select_reference_folder(self):
+        """Open folder picker dialog for reference faces."""
+        folder_path = filedialog.askdirectory(
+            title="Select Reference Faces Folder",
+            mustexist=True
+        )
+        
+        if folder_path:
+            # Update app state
+            self.app.reference_faces_folder = folder_path
+            
+            # Update UI label to show selected path
+            # Truncate path if too long for display
+            display_path = folder_path
+            if len(display_path) > 35:
+                display_path = "..." + display_path[-32:]
+            
+            if hasattr(self, 'ref_folder_label'):
+                self.ref_folder_label.configure(
+                    text=display_path,
+                    text_color=("gray10", "gray90")
+                )
+            
+            print(f"REFERENCE FOLDER: {folder_path}")

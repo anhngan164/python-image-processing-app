@@ -30,6 +30,8 @@ class App(ctk.CTk):
         self.undo_stack = []
         self.redo_stack = []
         self.max_history = 20
+        # Face detection reference folder
+        self.reference_faces_folder = None
         # --- SETUP UI ---
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
         self.main_container.pack(expand=True, fill="both")
@@ -297,8 +299,8 @@ class App(ctk.CTk):
 
     # 4. FACE DETECTION
     def detect_faces(self):
-        # SỬA: Gọi từ module face_detection thay vì segmentation
-        self.apply_processing(face_detection.detect_faces)
+        # Pass reference faces folder to face detection
+        self.apply_processing(face_detection.detect_faces, self.reference_faces_folder)
 
     # 5. SEGMENTATION
     def remove_background(self):
