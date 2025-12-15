@@ -276,7 +276,7 @@ def detect_faces_test(img, sample_path):
     FEATURE_NUM = 4
     SUB_VECTO_SIZE = 16
 
-    name_with_ext, name_without_ext = readNamesFromFolder(sample_path);
+    name_with_ext, name_without_ext = readNamesFromFolder(sample_path + "/");
     length = len(name_with_ext)
 
     util_face_detect_folder_path = "/utils/face_dection_utils/"
