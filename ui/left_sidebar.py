@@ -28,6 +28,7 @@ class LeftSidebar(ctk.CTkFrame):
         self.create_nav_btn("Noise & Filter", "noise")
         self.create_nav_btn("Background Removal", "bg_cut")
         self.create_nav_btn("Face Detection", 'face_detect')
+        self.create_nav_btn("Theme Adjustments", "theme")
         
         # Mặc định active nút đầu tiên
         self.set_active("color")
