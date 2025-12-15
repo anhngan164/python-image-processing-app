@@ -1,4 +1,5 @@
 import customtkinter as ctk
+from tkinter import filedialog
 
 class RightPanel(ctk.CTkFrame):
     """
@@ -56,10 +57,14 @@ class RightPanel(ctk.CTkFrame):
         
         self.add_section_label("Adjustments")
         self.add_label("Brightness:")
-        self.add_slider(from_=0.5, to=2.0, command=self.app.apply_brightness)
+        brightness_slider = self.add_slider(from_=-50, to=50, command=self.app.apply_brightness, step=1, 
+                       on_release=self.app.finalize_slider_adjustment)
+        brightness_slider.set(0)  # Set default to 0 (no brightness change)
         
         self.add_label("Blur Intensity:")
-        self.add_slider(from_=0, to=10, command=self.app.apply_blur)
+        blur_slider = self.add_slider(from_=1, to=21, command=self.app.apply_blur, step=1,
+                       on_release=self.app.finalize_slider_adjustment)
+        blur_slider.set(1)  # Set default to 1 (no blur)
 
     def show_edge_options(self):
         self.clear_widgets()
@@ -91,12 +96,34 @@ class RightPanel(ctk.CTkFrame):
         self.add_section_label("Detection")
         self.add_button("Detect Faces (Haar)", command=lambda: self.handle_click("Detect Faces", self.app.detect_faces))
         
-        ctk.CTkLabel(
-            self.content_frame, 
-            text="Draws rectangles around\ndetected faces.",
-            font=ctk.CTkFont(size=12, slant="italic"),
-            text_color="gray50"
-        ).pack(pady=10)
+        # Reference faces folder picker
+        self.add_section_label("Reference Faces")
+        
+        # Display current folder path
+        self.ref_folder_label = ctk.CTkLabel(
+            self.content_frame,
+            text="No folder selected",
+            font=ctk.CTkFont(size=11),
+            text_color="gray50",
+            wraplength=240,
+            anchor="w"
+        )
+        self.ref_folder_label.pack(fill="x", pady=(5, 5))
+        
+        # Button to select folder
+        self.add_button(
+            "Choose Reference Folder",
+            command=lambda: self.handle_click("Select Folder", self._select_reference_folder),
+            fg_color="#2c3e50",
+            hover_color="#34495e"
+        )
+        
+        # ctk.CTkLabel(
+        #     self.content_frame, 
+        #     text="Draws rectangles around\ndetected faces.",
+        #     font=ctk.CTkFont(size=12, slant="italic"),
+        #     text_color="gray50"
+        # ).pack(pady=10)
 
     def show_segmentation_options(self):
         self.clear_widgets()
@@ -135,8 +162,56 @@ class RightPanel(ctk.CTkFrame):
         btn.pack(fill="x", pady=5)
         return btn
 
-    def add_slider(self, from_, to, command=None):
+    def add_slider(self, from_, to, command=None, step=None, on_release=None):
+        """
+        Tạo slider với tuỳ chọn `step` (kích thước chia nhỏ nhất).
+        - Nếu `step` được cung cấp, sẽ tính `number_of_steps` cho CTkSlider.
+        - `step` có thể là số thực (ví dụ 1/20) hoặc số nguyên.
+        - `on_release`: callback được gọi khi thả chuột (để finalize adjustment).
+        """
         # Slider không cần click handler kiểu nút, nó trả về value liên tục
-        slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command)
+        slider_kwargs = {}
+        if step is not None:
+            # Tính số chia (số bước) dựa trên khoảng và kích thước bước
+            try:
+                total_range = float(to) - float(from_)
+                steps = int(round(total_range / float(step)))
+                if steps > 0:
+                    slider_kwargs['number_of_steps'] = steps
+            except Exception:
+                # Nếu có lỗi chuyển đổi, bỏ qua number_of_steps
+                pass
+
+        slider = ctk.CTkSlider(self.content_frame, from_=from_, to=to, command=command, **slider_kwargs)
         slider.pack(fill="x", pady=5)
+        
+        # Bind release event if callback provided
+        if on_release is not None:
+            slider.bind("<ButtonRelease-1>", lambda e: on_release())
+        
         return slider
+
+    def _select_reference_folder(self):
+        """Open folder picker dialog for reference faces."""
+        folder_path = filedialog.askdirectory(
+            title="Select Reference Faces Folder",
+            mustexist=True
+        )
+        
+        if folder_path:
+            # Update app state
+            self.app.reference_faces_folder = folder_path
+            
+            # Update UI label to show selected path
+            # Truncate path if too long for display
+            display_path = folder_path
+            if len(display_path) > 35:
+                display_path = "..." + display_path[-32:]
+            
+            if hasattr(self, 'ref_folder_label'):
+                self.ref_folder_label.configure(
+                    text=display_path,
+                    text_color=("gray10", "gray90")
+                )
+            
+            print(f"REFERENCE FOLDER: {folder_path}")

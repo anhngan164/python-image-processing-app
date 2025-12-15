@@ -3,9 +3,13 @@ from scipy.ndimage import gaussian_filter
 def sobel(image):
             print("PROCESSING: Executing Sobel Edge Detection...")
             image = np.array(image,dtype=np.float64)
+            if image.ndim == 3:
+                   r, g, b = image[:, :, 0], image[:, :, 1], image[:, :, 2]
+                   image = 0.2989 * r + 0.5870 * g + 0.1140 * b  # ra ảnh 2D
             final_image = np.zeros((len(image),len(image[0])))
             gx = np.zeros((len(image),len(image[0])))
             gy = np.zeros((len(image),len(image[0])))
+
 
             for i in range(1, len(image)-1): # Height
                  for j in range(1, len(image[0]) - 1): # Width
@@ -20,6 +24,9 @@ def sobel(image):
 def prewitt(image):
             print("PROCESSING: Executing Prewitt Edge Detection...")
             image = np.array(image,dtype=np.float64)
+            if image.ndim == 3:
+                   r, g, b = image[:, :, 0], image[:, :, 1], image[:, :, 2]
+                   image = 0.2989 * r + 0.5870 * g + 0.1140 * b  # ra ảnh 2D
             final_image = np.zeros((len(image),len(image[0])))
             gx = np.zeros((len(image),len(image[0])))
             gy = np.zeros((len(image),len(image[0])))
@@ -36,6 +43,9 @@ def prewitt(image):
 def robert(image):
             print("PROCESSING: Executing Robert Cross Edge Detection...")
             image = np.array(image,dtype=np.float64)
+            if image.ndim == 3:
+                   r, g, b = image[:, :, 0], image[:, :, 1], image[:, :, 2]
+                   image = 0.2989 * r + 0.5870 * g + 0.1140 * b  # ra ảnh 2D
             final_image = np.zeros((len(image),len(image[0])))
             gx = np.zeros((len(image),len(image[0])))
             gy = np.zeros((len(image),len(image[0])))
@@ -124,6 +134,9 @@ def hysteresis(image, weak, strong=255):
 def canny(image):
     print("PROCESSING: Executing Canny Edge Detection...")
     image = np.array(image,dtype=np.float64)
+    if image.ndim == 3:
+                   r, g, b = image[:, :, 0], image[:, :, 1], image[:, :, 2]
+                   image = 0.2989 * r + 0.5870 * g + 0.1140 * b  # ra ảnh 2D
 
     img_blur = gaussian_blur(image, sigma=0.8)
 

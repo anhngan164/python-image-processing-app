@@ -12,6 +12,8 @@ from .bottom_toolbar import BottomToolbar
 
 from processing import color, edges, filters, noise, segmentation, transform, face_detection
 from utils import image_helpers
+import numpy as np
+from PIL import Image as PILImage
 
 class App(ctk.CTk):
     def __init__(self):
@@ -24,6 +26,14 @@ class App(ctk.CTk):
         self.original_image = None
         self.current_image = None
         self.current_zoom = 1.0   # <--- thêm dòng này
+        # History stacks for undo/redo (store image numpy arrays)
+        self.undo_stack = []
+        self.redo_stack = []
+        self.max_history = 20
+        # Face detection reference folder
+        self.reference_faces_folder = None
+        # Base image for slider operations (brightness/blur)
+        self.slider_base_image = None
         # --- SETUP UI ---
         self.main_container = ctk.CTkFrame(self, fg_color="transparent")
         self.main_container.pack(expand=True, fill="both")
@@ -69,8 +79,12 @@ class App(ctk.CTk):
             self.original_image = img_array.copy()
             self.current_image = img_array.copy()
             self.current_zoom = 1.0   # <--- thêm dòng này
+            # Clear history when loading a new image
+            self.undo_stack = []
+            self.redo_stack = []
             print("Loaded:", img_array.shape)
-            self.image_canvas.display(self.current_image)
+            # Preserve current view (zoom & pan) when loading — user requested keeping view
+            self.image_canvas.display(self.current_image, fit=False)
             
             if hasattr(self.bottom_toolbar, 'update_size'):
                 h, w, _ = img_array.shape
@@ -83,6 +97,90 @@ class App(ctk.CTk):
         if hasattr(self.bottom_toolbar, 'update_size') and self.current_image is not None:
             h, w, _ = self.current_image.shape
             self.bottom_toolbar.update_size(w, h)
+
+    # --- HISTORY / UNDO-REDO / RESET ---
+    def _push_undo(self):
+        """Push current image to undo stack (make a copy)."""
+        if self.current_image is None:
+            return
+        try:
+            # Normalize stored images to numpy arrays to avoid type/reference issues
+            img = self.current_image
+            if isinstance(img, PILImage.Image):
+                arr = np.array(img)
+            else:
+                # ensure we have a proper numpy array copy
+                arr = np.array(img, copy=True)
+            self.undo_stack.append(arr.copy())
+            # limit history
+            if len(self.undo_stack) > self.max_history:
+                self.undo_stack.pop(0)
+        except Exception as e:
+            print(f"UNDO PUSH ERROR: {e}")
+
+    def reset_image(self):
+        """Khôi phục ảnh về trạng thái gốc ban đầu.
+
+        Ghi nhận trạng thái hiện tại vào undo để có thể hoàn tác nếu cần.
+        """
+        if self.original_image is not None:
+            print("ACTION: Resetting image to original state.")
+            # save current to undo
+            self._push_undo()
+            # clear redo
+            self.redo_stack = []
+            self.current_image = self.original_image.copy()
+            self.image_canvas.display(self.current_image, fit=False)
+            self.update_image_info()
+        else:
+            print("WARNING: Cannot reset, no original image loaded.")
+
+    def undo(self):
+        """Undo: restore previous image state from undo stack."""
+        if not self.undo_stack:
+            print("UNDO: nothing to undo")
+            return
+        try:
+            # current -> redo (store as numpy copy)
+            if self.current_image is not None:
+                cur = self.current_image
+                if isinstance(cur, PILImage.Image):
+                    cur_arr = np.array(cur)
+                else:
+                    cur_arr = np.array(cur, copy=True)
+                self.redo_stack.append(cur_arr.copy())
+
+            prev = self.undo_stack.pop()
+            # restore a copy to avoid aliasing
+            self.current_image = np.array(prev, copy=True)
+            self.image_canvas.display(self.current_image, fit=False)
+            self.update_image_info()
+            print("UNDO: restored previous state")
+        except Exception as e:
+            print(f"UNDO ERROR: {e}")
+
+    def redo(self):
+        """Redo: restore image from redo stack."""
+        if not self.redo_stack:
+            print("REDO: nothing to redo")
+            return
+        try:
+            # current -> undo (store as numpy copy)
+            if self.current_image is not None:
+                cur = self.current_image
+                if isinstance(cur, PILImage.Image):
+                    cur_arr = np.array(cur)
+                else:
+                    cur_arr = np.array(cur, copy=True)
+                self.undo_stack.append(cur_arr.copy())
+
+            nxt = self.redo_stack.pop()
+            self.current_image = np.array(nxt, copy=True)
+            self.image_canvas.display(self.current_image, fit=False)
+            self.update_image_info()
+            print("REDO: reapplied state")
+        except Exception as e:
+            print(f"REDO ERROR: {e}")
     
     def close_image(self):
         """Reset ứng dụng về trạng thái ban đầu"""
@@ -124,14 +222,39 @@ class App(ctk.CTk):
             return
 
         try:
+            # Clear slider base when applying other processing (unlock for new operation)
+            if self.slider_base_image is not None:
+                print("Clearing slider base - switching to new operation")
+                self.slider_base_image = None
+            
+            # 0. Lưu trạng thái hiện tại vào undo trước khi thay đổi
+            # Capture current view so we can restore it after pixel changes
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+
+            self._push_undo()
+            # sau khi thay đổi, redo stack không còn hợp lệ
+            self.redo_stack = []
+
             # 1. Gọi hàm xử lý từ module processing
             new_image = processing_func(self.current_image, *args)
-            
+
+            # Normalize result to numpy array (some processors may return PIL.Image)
+            if isinstance(new_image, PILImage.Image):
+                new_image = np.array(new_image)
+
             # 2. Cập nhật state
             self.current_image = new_image
-            
-            # 3. Render lại UI
-            self.image_canvas.display(self.current_image)
+
+            # 3. Render lại UI — preserve view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
             self.update_image_info()
             
         except Exception as e:
@@ -147,10 +270,89 @@ class App(ctk.CTk):
         self.apply_processing(color.to_binary)
 
     def apply_brightness(self, value):
-        self.apply_processing(color.adjust_brightness, value)
+        """Apply brightness adjustment using slider base image to avoid accumulation."""
+        if self.current_image is None:
+            return
+        
+        # Save base image on first slider interaction (lock it for this adjustment session)
+        if self.slider_base_image is None:
+            self.slider_base_image = self.current_image.copy()
+            print(f"Locked base image for brightness adjustment")
+        
+        try:
+            # Capture view before processing
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+            
+            # Apply brightness to base image (not accumulated)
+            new_image = color.adjust_brightness(self.slider_base_image, value)
+            
+            # Update current image
+            self.current_image = new_image
+            
+            # Render with preserved view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
+            self.update_image_info()
+        except Exception as e:
+            print(f"BRIGHTNESS ERROR: {e}")
 
     def apply_blur(self, value):
-        self.apply_processing(color.adjust_blur, value)
+        """Apply blur adjustment using slider base image to avoid accumulation."""
+        if self.current_image is None:
+            return
+        
+        # Save base image on first slider interaction (lock it for this adjustment session)
+        if self.slider_base_image is None:
+            self.slider_base_image = self.current_image.copy()
+            print(f"Locked base image for blur adjustment")
+        
+        try:
+            # Capture view before processing
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+            
+            # Apply blur to base image (not accumulated)
+            new_image = color.adjust_blur(self.slider_base_image, value)
+            
+            # Update current image
+            self.current_image = new_image
+            
+            # Render with preserved view
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
+            self.update_image_info()
+        except Exception as e:
+            print(f"BLUR ERROR: {e}")
+    
+    def finalize_slider_adjustment(self):
+        """Called when slider is released - push to undo stack but keep base locked."""
+        if self.slider_base_image is not None:
+            # Push the base image to undo (before adjustment)
+            try:
+                arr = np.array(self.slider_base_image, copy=True)
+                self.undo_stack.append(arr.copy())
+                if len(self.undo_stack) > self.max_history:
+                    self.undo_stack.pop(0)
+            except Exception as e:
+                print(f"FINALIZE SLIDER ERROR: {e}")
+            
+            # Clear redo stack
+            self.redo_stack = []
+            # DON'T clear slider_base_image - keep it locked for continuous adjustment
+            print("Slider adjustment saved to undo (base still locked for further adjustments).")
 
     # 2. EDGE
     def apply_sobel(self):
@@ -183,8 +385,8 @@ class App(ctk.CTk):
 
     # 4. FACE DETECTION
     def detect_faces(self):
-        # SỬA: Gọi từ module face_detection thay vì segmentation
-        self.apply_processing(face_detection.detect_faces)
+        # Pass reference faces folder to face detection
+        self.apply_processing(face_detection.detect_faces, self.reference_faces_folder)
 
     # 5. SEGMENTATION
     def remove_background(self):
@@ -198,45 +400,33 @@ class App(ctk.CTk):
         self.apply_processing(transform.rotate_right)
 
     def zoom_in(self):
-        """Phóng to ảnh (Zoom in)"""
-        if self.original_image is None:
+        """View zoom in: increase canvas zoom (doesn't modify image pixels)."""
+        if self.current_image is None:
             return
-
-        ZOOM_STEP = 1.2          # mỗi lần tăng 20%
-        self.current_zoom *= ZOOM_STEP
-        self.current_zoom = min(self.current_zoom, 10.0)  # giới hạn zoom tối đa x10
-
-        # Zoom dựa trên ảnh gốc để không bị giảm chất lượng
-        new_img = transform.zoom(self.original_image, self.current_zoom)
-        self.current_image = new_img
-
-        self.image_canvas.display(self.current_image)
-        self.update_image_info()
+        # Use the ImageCanvas view zoom so the image can be panned when larger than view
+        try:
+            self.image_canvas.zoom_in()
+        except Exception as e:
+            print(f"ZOOM IN ERROR: {e}")
 
     def zoom_out(self):
-        """Thu nhỏ ảnh (Zoom out)"""
-        if self.original_image is None:
+        """View zoom out: decrease canvas zoom (doesn't modify image pixels)."""
+        if self.current_image is None:
             return
-
-        ZOOM_STEP = 1.2          # cùng step với zoom_in
-        self.current_zoom /= ZOOM_STEP
-        self.current_zoom = max(self.current_zoom, 0.2)  # không cho nhỏ hơn 20% ảnh gốc
-
-        new_img = transform.zoom(self.original_image, self.current_zoom)
-        self.current_image = new_img
-
-        self.image_canvas.display(self.current_image)
-        self.update_image_info()
+        try:
+            self.image_canvas.zoom_out()
+        except Exception as e:
+            print(f"ZOOM OUT ERROR: {e}")
 
     def reset_zoom(self):
-        """Khôi phục về mức zoom 1.0 (ảnh gốc)"""
-        if self.original_image is not None:
-            print("VIEW: Reset Zoom (Revert to Original)")
-            self.current_zoom = 1.0
-            # dùng luôn ảnh gốc
-            self.current_image = self.original_image.copy()
-            self.image_canvas.display(self.current_image)
-            self.update_image_info()
+        """Reset view zoom: refit current image to canvas (100%)."""
+        if self.current_image is None:
+            return
+        try:
+            # preserve view per user's preference: do not re-fit, keep current zoom/pan
+            self.image_canvas.display(self.current_image, fit=False)
+        except Exception as e:
+            print(f"RESET ZOOM ERROR: {e}")
 
     # 7. SAVE
     def save_image(self):
