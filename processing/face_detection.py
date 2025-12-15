@@ -30,11 +30,20 @@ def recreate_folder(folder_path):
     os.makedirs(folder_path)
     print(f"Da tao thu muc: {folder_path}")
 
-def crop_face_to_square(input_path, output_path, w, h):
+def crop_face_to_square(input_data, output_path, w, h):
     # --- 1. Đọc ảnh ---
-    img = cv2.imread(input_path)
+    img = None
+    if isinstance(input_data, str):
+        # Nếu là đường dẫn file
+        img = cv2.imread(input_data)
+    elif isinstance(input_data, np.ndarray):
+        # Nếu đã là mảng ảnh (từ App chuyển sang)
+        # Lưu ý: App dùng RGB, OpenCV dùng BGR. Cần convert nếu cần thiết.
+        img = input_data.copy()
+        # OpenCV xử lý BGR, nếu ảnh từ PIL (RGB) thì cần convert, 
+        # nhưng ở đây ta chỉ cần convert sang GRAY ngay sau đó nên không quá quan trọng.
     if img is None:
-        print(f"Lỗi: không thể đọc ảnh {input_path}")
+        print(f"Lỗi: không thể đọc ảnh {input_data}")
         return None
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -87,7 +96,7 @@ def generateGrayPixelFile(image_path, output_dat):
         pixels.tofile(f)
     
     h, w = pixels.shape
-    print(f"Width={w}, Height={h}")
+    print(f"Width_crop={w}, Height_crop={h}")
 
 def createGrayPixelFile(picture_input_path, picture_output_path, gray_output_dat, w, h):
     crop_face_to_square(picture_input_path, picture_output_path, w, h)
@@ -145,13 +154,10 @@ def apply_all_kernels(img):
     kernels = [kernel_Horizontal, kernel_P, kernel_Vertical, kernel_M]
     return np.stack([apply_kernel(img, k) for k in kernels], axis=0)
 
-def generate_bin_HVPM(img):
+def generate_bin_HVPM(img, FEATURE_NUM):
     """
     Sinh mảng nhị phân 3D (H, P, V, M) theo ngưỡng median động
     """
-    KERNEL_SIZE = 5
-    FEATURE_NUM = 4
-    SUB_VECTO_SIZE = 16
     feature_maps = apply_all_kernels(img)
     max_map = np.max(feature_maps, axis=0)
     bin_arr = np.zeros_like(feature_maps, dtype=np.uint8)
@@ -192,26 +198,20 @@ def generate_bin_HVPM(img):
 
     return bin_arr
 
-def sum_of_subarr(arr, x, y):
-    KERNEL_SIZE = 5
-    FEATURE_NUM = 4
-    SUB_VECTO_SIZE = 16
+def sum_of_subarr(arr, x, y, SUB_VECTO_SIZE):
     """Cộng tổng 16×16"""
     sub = arr[x:x+SUB_VECTO_SIZE, y:y+SUB_VECTO_SIZE]
     return np.sum(sub).astype(np.uint8)
 
 
-def generate_Feature_Vecto(w, h, input_file, output_file):
+def generate_Feature_Vecto(w, h, input_file, output_file, FEATURE_NUM, SUB_VECTO_SIZE):
     #output_file = f"pixel_vecto/{output_name}.dat"
-    KERNEL_SIZE = 5
-    FEATURE_NUM = 4
-    SUB_VECTO_SIZE = 16
 
     # Đọc ảnh xám từ file nhị phân
     img = np.fromfile(input_file, dtype=np.uint8).reshape((h, w))
 
     # Tạo 3D feature binary
-    bin_arr = generate_bin_HVPM(img)
+    bin_arr = generate_bin_HVPM(img, FEATURE_NUM)
 
     num_sub = w // SUB_VECTO_SIZE
     feature_vect = []
@@ -219,7 +219,7 @@ def generate_Feature_Vecto(w, h, input_file, output_file):
     for d in range(FEATURE_NUM):
         for i in range(num_sub):
             for j in range(num_sub):
-                val = sum_of_subarr(bin_arr[d], i*SUB_VECTO_SIZE, j*SUB_VECTO_SIZE)
+                val = sum_of_subarr(bin_arr[d], i*SUB_VECTO_SIZE, j*SUB_VECTO_SIZE, SUB_VECTO_SIZE)
                 feature_vect.append(val)
 
     np.array(feature_vect, dtype=np.uint8).tofile(output_file)
@@ -227,12 +227,8 @@ def generate_Feature_Vecto(w, h, input_file, output_file):
 def absolute_value(a: int) -> int:
     return abs(a)
 
-def manhattan_distance(w, h, input_vecto_path, template_vecto_path):
+def manhattan_distance(w, h, input_vecto_path, template_vecto_path, FEATURE_NUM=4, SUB_VECTO_SIZE=16):
     s = 0
-    KERNEL_SIZE = 5
-    FEATURE_NUM = 4
-    SUB_VECTO_SIZE = 16
-
     # Kiểm tra và mở file nhị phân
     try:
         with open(input_vecto_path, "rb") as f_input, open(template_vecto_path, "rb") as f_template:
@@ -251,19 +247,19 @@ def manhattan_distance(w, h, input_vecto_path, template_vecto_path):
 
     return s
 
-def identity_input(name_list, sample_vecto_path_folder, input_path, w, h):
+def identity_input(name_list, sample_vecto_path_folder, input_path, w, h, FEATURE_NUM=4, SUB_VECTO_SIZE=16):
 
     print("=====================")
     # Tính khoảng cách đến người đầu tiên
     path = f"{sample_vecto_path_folder}/{name_list[0]}.dat"
-    min_dist = manhattan_distance(w, h, input_path, path)
+    min_dist = manhattan_distance(w, h, input_path, path, FEATURE_NUM, SUB_VECTO_SIZE)
     best_name = name_list[0]
     print(f"Distance to {name_list[0]}: {min_dist}")
 
     # So sánh với những người còn lại
     for i in range(1, len(name_list)):
         path = f"{sample_vecto_path_folder}/{name_list[i]}.dat"
-        temp = manhattan_distance(w, h, input_path, path)
+        temp = manhattan_distance(w, h, input_path, path, FEATURE_NUM, SUB_VECTO_SIZE)
         print(f"Distance to {name_list[i]}: {temp}")
 
         if temp < min_dist:
@@ -276,12 +272,15 @@ def detect_faces_test(img, sample_path):
     input_pic = img
     WIDTH = 128
     HEIGHT = 128
+    KERNEL_SIZE = 5
+    FEATURE_NUM = 4
+    SUB_VECTO_SIZE = 16
 
     name_with_ext, name_without_ext = readNamesFromFolder(sample_path);
     length = len(name_with_ext)
 
-    util_face_detect_folder_path = ""
-    input_img_path = ""
+    util_face_detect_folder_path = "/utils/face_dection_utils/"
+    input_img_path = "/utils/face_dection_utils/input_image/"
 
     util_gray_pic = util_face_detect_folder_path + "gray_picture"
     util_gray_pixel_dat = util_face_detect_folder_path + "gray_pixel_dat"
@@ -290,6 +289,7 @@ def detect_faces_test(img, sample_path):
     recreate_folder(util_gray_pic)
     recreate_folder(util_gray_pixel_dat)
     recreate_folder(util_pixel_vecto)
+    recreate_folder(input_img_path)
 
 
     for i in range (length):
@@ -312,25 +312,32 @@ def detect_faces_test(img, sample_path):
         generate_Feature_Vecto(
             WIDTH, HEIGHT, 
             f"{util_gray_pixel_dat}/{name}.dat", 
-            f"{util_pixel_vecto}/{name}.dat")
+            f"{util_pixel_vecto}/{name}.dat",
+            FEATURE_NUM, SUB_VECTO_SIZE)
 
     generate_Feature_Vecto(
         WIDTH, HEIGHT, 
         f"{input_img_path}/input.dat", 
-        f"{input_img_path}/input.dat")
+        f"{input_img_path}/input.dat",
+        FEATURE_NUM, SUB_VECTO_SIZE)
     
     print("Generating feature vector for input image")
 
 
-    most_similar_name = identity_input(name_without_ext, util_pixel_vecto, f"{input_img_path}/input.dat", WIDTH, HEIGHT)
+    most_similar_name = identity_input(name_without_ext, 
+                                       util_pixel_vecto, 
+                                       f"{input_img_path}/input.dat", 
+                                       WIDTH, HEIGHT,
+                                       FEATURE_NUM, SUB_VECTO_SIZE)
     print(most_similar_name)
 
-def detect_faces(image):
+def detect_faces(image, sample_path):
     print("PROCESSING: Executing Face Detection...")
     # TODO: Viết code OpenCV Haar Cascade ở đây để vẽ khung hình chữ nhật quanh mặt
     # Gợi ý:
     # gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
     # faces = face_cascade.detectMultiScale(gray, 1.1, 4)
     # for (x, y, w, h) in faces: cv2.rectangle(...)
+    detect_faces_test(image, sample_path)
     
     return image
