@@ -10,7 +10,7 @@ from .image_canvas import ImageCanvas
 from .right_panel import RightPanel
 from .bottom_toolbar import BottomToolbar
 
-from processing import color, edges, filters, noise, segmentation, transform, face_detection
+from processing import color, edges, filters, noise, segmentation, transform, face_detection, theme_adjust
 from utils import image_helpers
 import numpy as np
 from PIL import Image as PILImage
@@ -214,6 +214,8 @@ class App(ctk.CTk):
             self.right_panel.show_segmentation_options()
         elif selection == "face_detect":
             self.right_panel.show_face_detection_options()
+        elif selection == "theme":
+            self.right_panel.show_theme_adjust_options()
 
     # --- HELPER: Generic Processing Handler (ĐÂY LÀ HÀM BẠN ĐANG THIẾU) ---
     def apply_processing(self, processing_func, *args):
@@ -391,6 +393,13 @@ class App(ctk.CTk):
     # 5. SEGMENTATION
     def remove_background(self):
         self.apply_processing(segmentation.remove_background)
+
+    # Theme Adjustments
+    def apply_cool_filter(self, strength=0.7):
+        self.apply_processing(theme_adjust.cool_filter, strength)
+    
+    def apply_warm_filter(self, strength=0.8): 
+        self.apply_processing(theme_adjust.warm_filter, strength)
 
     # 6. TRANSFORM
     def rotate_left(self):

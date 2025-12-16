@@ -141,6 +141,18 @@ class RightPanel(ctk.CTkFrame):
             text_color="gray50"
         ).pack(pady=10)
 
+    def show_theme_adjust_options(self):
+        self.clear_widgets()
+        self.title_label.configure(text="THEME ADJUST")
+        
+        self.add_section_label("Apply Themes")
+        self.add_button("Cool Tone", 
+                        command=lambda: self.handle_click("Cool Tone", self.app.apply_cool_filter),
+                        fg_color="#76A3E6", hover_color="#3498db")
+        self.add_button("Warm Tone", 
+                        command=lambda: self.handle_click("Warm Tone", self.app.apply_warm_filter),
+                        fg_color="#FF7D29", hover_color="#FF7D29")
+
     # --- HELPER METHODS ---
     
     def add_section_label(self, text):

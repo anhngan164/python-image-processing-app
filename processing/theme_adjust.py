@@ -1,14 +1,20 @@
 import numpy as np
-import cv2
 from PIL import Image
 
-def open_picture(input_path):
+def return_array_from_picture(input_path):
     img = Image.open(input_path)
     img_arr = np.array(img, dtype=np.uint8)
-    h, w, c = img_arr.shape
-    return img_arr, h, w, c
+    return img_arr
 
-def warm_filter(arr, strength=0.5):
+def warm_filter(input_pic, strength=0.5):
+
+    print("PROCESSING: Executing Warm Tone Filter...")
+
+    if isinstance(input_pic, str):
+        arr = return_array_from_picture(input_pic)
+    else:
+        arr = input_pic
+
     arr = arr.astype(np.float32)/255.0
 
     h, w, c = arr.shape
@@ -48,16 +54,24 @@ def warm_filter(arr, strength=0.5):
     final = (1 - strength) * arr + strength * warm
     final = np.clip(final, 0, 1)
 
+    print("PROCESSING DONE: Warm Tone Filter applied.")
+    return (final * 255).astype(np.uint8)
     # Xuất ra ảnh Pillow
     return Image.fromarray((final * 255).astype(np.uint8))
 
-def cool_filter(arr, strength=0.5):
+def cool_filter(input_pic, strength=0.5):
     """
     Áp dụng hiệu ứng 'cool tone' (lạnh) cho ảnh RGB.
     Dựa trên cùng cơ chế với warm_filter: 
     lọc nhẹ bằng kernel + điều chỉnh màu thủ công.
     """
     # --- Chuẩn hóa ---
+    print("PROCESSING: Executing Cool Tone Filter...")
+    if isinstance(input_pic, str):
+        arr = return_array_from_picture(input_pic)
+    else:
+        arr = input_pic
+    
     arr = arr.astype(np.float32) / 255.0
     h, w, c = arr.shape
 
@@ -94,7 +108,9 @@ def cool_filter(arr, strength=0.5):
     final = (1 - strength) * arr + strength * cool
     final = np.clip(final, 0, 1)
 
-    return Image.fromarray((final * 255).astype(np.uint8))
+    print("PROCESSING DONE: Cool Tone Filter applied.")
+    return (final * 255).astype(np.uint8)
+    # return Image.fromarray((final * 255).astype(np.uint8))
 
 def vintage_filter(arr, strength=0.5):
     arr = arr.astype(np.float32) / 255.0

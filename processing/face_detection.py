@@ -270,8 +270,8 @@ def identity_input(name_list, sample_vecto_path_folder, input_path, w, h, FEATUR
 
 def detect_faces_test(img, sample_path):
     input_pic = img
-    WIDTH = 128
-    HEIGHT = 128
+    WIDTH = 64
+    HEIGHT = 64
     KERNEL_SIZE = 5
     FEATURE_NUM = 4
     SUB_VECTO_SIZE = 16
@@ -280,8 +280,8 @@ def detect_faces_test(img, sample_path):
     name_with_ext, name_without_ext = readNamesFromFolder(sample_path);
     length = len(name_with_ext)
 
-    util_face_detect_folder_path = "/utils/face_detection_utils/"
-    input_img_path = "/utils/face_detection_utils/input_image/"
+    util_face_detect_folder_path = "./utils/face_detection_utils/"
+    input_img_path = "./utils/face_detection_utils/input_image"
 
     util_gray_pic = util_face_detect_folder_path + "gray_picture"
     util_gray_pixel_dat = util_face_detect_folder_path + "gray_pixel_dat"
