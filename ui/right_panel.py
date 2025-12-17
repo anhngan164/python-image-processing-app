@@ -144,14 +144,41 @@ class RightPanel(ctk.CTkFrame):
     def show_theme_adjust_options(self):
         self.clear_widgets()
         self.title_label.configure(text="THEME ADJUST")
-        
+
+        self.add_label("Themes Intensity: ")
+        # Slider đi từ 0.0 đến 1.0
+        # command=self.app.update_theme_strength: Gọi hàm cập nhật biến mỗi khi kéo
+        slider = self.add_slider(
+            from_=0.0, to=1.0, 
+            step=0.05, 
+            command=self.app.update_theme_strength
+        )
+        # Set giá trị hiển thị ban đầu khớp với biến trong App
+        slider.set(self.app.current_theme_strength)
+
         self.add_section_label("Apply Themes")
         self.add_button("Cool Tone", 
                         command=lambda: self.handle_click("Cool Tone", self.app.apply_cool_filter),
                         fg_color="#76A3E6", hover_color="#3498db")
         self.add_button("Warm Tone", 
                         command=lambda: self.handle_click("Warm Tone", self.app.apply_warm_filter),
-                        fg_color="#FF7D29", hover_color="#FF7D29")
+                        fg_color="#FF7D29", hover_color="#AD4907")
+        self.add_button("Oil Painting", 
+                        command=lambda: self.handle_click("Oil Painting", self.app.apply_posterization),
+                        fg_color="#903D9D", hover_color="#602469")
+        self.add_button("Pixelate", 
+                        command=lambda: self.handle_click("Pixelate", self.app.apply_pixelate),
+                        fg_color="#95A5A6", hover_color="#7f8c8d")
+        self.add_button("Capcut Filter",
+                        command=lambda: self.handle_click("Capcut Filter", self.app.apply_capcut_filter),
+                        fg_color="#2ECC71", hover_color="#27ae60")
+        
+        ctk.CTkLabel(
+            self.content_frame, 
+            text="Tip: Adjust the slider above,\nthen click a button to apply.",
+            font=ctk.CTkFont(size=12, slant="italic"),
+            text_color="gray50"
+        ).pack(pady=20)
 
     # --- HELPER METHODS ---
     
