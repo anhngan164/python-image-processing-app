@@ -66,6 +66,7 @@ class App(ctk.CTk):
         self.bottom_toolbar.grid(row=2, column=0, columnspan=3, sticky="nsew")
 
         self.on_sidebar_click("color")
+        self.current_theme_strength = 0.5
 
     # --- LOGIC METHODS ---
 
@@ -395,11 +396,36 @@ class App(ctk.CTk):
         self.apply_processing(segmentation.remove_background)
 
     # Theme Adjustments
-    def apply_cool_filter(self, strength=0.7):
-        self.apply_processing(theme_adjust.cool_filter, strength)
+    def update_theme_strength(self, value):
+        """Hàm này được gọi mỗi khi kéo thanh trượt"""
+        try:
+            self.current_theme_strength = float(value)
+            # print(f"Theme Strength set to: {self.current_theme_strength}")
+        except ValueError:
+            pass
     
-    def apply_warm_filter(self, strength=0.8): 
-        self.apply_processing(theme_adjust.warm_filter, strength)
+    def apply_cool_filter(self):
+        print(f"Applying Cool Filter with strength: {self.current_theme_strength}")
+        self.apply_processing(theme_adjust.cool_filter, self.current_theme_strength)
+
+    def apply_warm_filter(self): 
+        print(f"Applying Warm Filter with strength: {self.current_theme_strength}")
+        self.apply_processing(theme_adjust.warm_filter, self.current_theme_strength)
+
+    def apply_posterization(self):
+        levels = int(2 + ((1 - self.current_theme_strength) * 14))
+        print(f"Applying Oil Painting with strength: {self.current_theme_strength}")
+        self.apply_processing(theme_adjust.apply_posterization, levels)
+
+    def apply_pixelate(self):
+        block_size = int(2 + ((1 - self.current_theme_strength) * 14))
+        print(f"Applying Pixelate with strength: {self.current_theme_strength}")
+        self.apply_processing(theme_adjust.apply_pixelate, block_size)
+
+    def apply_capcut_filter(self):
+        levels = int(2 + (self.current_theme_strength) * 14)
+        print(f"Applying CapCut Filter with strength: {self.current_theme_strength}")
+        self.apply_processing(theme_adjust.apply_channel_shift, levels)
 
     # 6. TRANSFORM
     def rotate_left(self):

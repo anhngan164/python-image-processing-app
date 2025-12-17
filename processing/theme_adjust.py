@@ -167,6 +167,7 @@ def apply_pixelate(image_array, block_size):
     :param block_size: Kích thước của mỗi "pixel" lớn (ví dụ: 8, 16)
     :return: Mảng NumPy của ảnh đã xử lý
     """
+    print("PROCESSING: Executing Pixelate Filter...")
     # Đảm bảo block_size là số nguyên và > 0
     block_size = max(1, int(block_size))
     
@@ -195,10 +196,10 @@ def apply_pixelate(image_array, block_size):
             for i in range(y, y_end):
                 for j in range(x, x_end):
                     output_array[i, j] = avg_color
-                    
+    print("PROCESSING DONE: Pixelate Filter Applied.")
     return Image.fromarray(output_array.astype(np.uint8))
 
-def apply_posterization(image_array, num_levels):
+def apply_posterization(input_pic, num_levels):
     """
     Giảm số lượng tông màu trong ảnh (Posterization).
     
@@ -206,6 +207,13 @@ def apply_posterization(image_array, num_levels):
     :param num_levels: Số lượng "bậc" màu cho mỗi kênh (ví dụ: 2, 4, 8)
     :return: Mảng NumPy của ảnh đã xử lý
     """
+    print("PROCESSING: Executing Oil Painting Filter...")
+
+    if isinstance(input_pic, str):
+        image_array = return_array_from_picture(input_pic)
+    else:
+        image_array = input_pic
+    
     num_levels = max(2, int(num_levels)) # Cần ít nhất 2 bậc (ví dụ: 0 và 255)
     
     height, width, channels = image_array.shape
@@ -230,6 +238,8 @@ def apply_posterization(image_array, num_levels):
                 # nhưng cách trên đơn giản và phổ biến hơn
                 
                 output_array[y, x, c] = quantized_value
+
+    print("PROCESSING DONE: Oil Painting Filter Applied")
                 
     return Image.fromarray(output_array.astype(np.uint8))
 
@@ -242,6 +252,7 @@ def apply_channel_shift(image_array, shift_amount):
     :param shift_amount: Số pixel bị dịch chuyển (ví dụ: 10)
     :return: Mảng NumPy của ảnh đã xử lý
     """
+    print("PROCESSING: Executing Capcut Filter...")
     shift_amount = int(shift_amount)
     height, width, channels = image_array.shape
     output_array = np.zeros_like(image_array)
@@ -268,18 +279,6 @@ def apply_channel_shift(image_array, shift_amount):
             
             # Gán pixel mới
             output_array[y, x] = [r, g, b]
+    print("PROCESSING DONE: Capcut Filter Applied.")
             
     return Image.fromarray(output_array.astype(np.uint8))
-
-# img_arr, h, w, c = open_picture("cold.jpg")
-# img_processed = warm_filter(img_arr, 0.8)
-# img_processed.show()
-# img_processed = cool_filter(img_arr, 0.8)
-# img_processed.show()
-# img_processed = vintage_filter(img_arr, 0.8)
-# img_processed.show()
-
-
-# img_arr, h, w, c = open_picture("cold.jpg")
-# img_processed = apply_posterization(img_arr, 10)
-# img_processed.show()
