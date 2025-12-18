@@ -418,7 +418,7 @@ class App(ctk.CTk):
         self.apply_processing(theme_adjust.apply_posterization, levels)
 
     def apply_pixelate(self):
-        block_size = int(2 + ((1 - self.current_theme_strength) * 14))
+        block_size = int(2 + (( self.current_theme_strength) * 14))
         print(f"Applying Pixelate with strength: {self.current_theme_strength}")
         self.apply_processing(theme_adjust.apply_pixelate, block_size)
 

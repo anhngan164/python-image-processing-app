@@ -3,12 +3,12 @@ from PIL import Image
 
 def rotate_left(image):
     print("PROCESSING: Rotating Left 90 degrees...")
-    # Gợi ý: return np.rot90(image)
+    return np.rot90(image)
     return image
 
 def rotate_right(image):
     print("PROCESSING: Rotating Right 90 degrees...")
-    # Gợi ý: return np.rot90(image, -1)
+    return np.rot90(image, -1)
     return image
 
 def zoom(image, factor):
