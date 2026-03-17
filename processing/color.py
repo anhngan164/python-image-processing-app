@@ -84,4 +84,17 @@ def adjust_brightness(image, value):
     image = np.clip(bright, 0, 255).astype(np.uint8)
     return image
 
+def adjust_contrast(image, factor):
+    print(f"PROCESSING: Adjusting contrast by factor {factor}...")
+    
+    # Chuyển sang float để tính toán không bị tràn số
+    img_float = image.astype(float)
+    
+    # Công thức: (Pixel - 128) * factor + 128
+    # 128 là điểm trung hòa (mid-point)
+    contrasted = (img_float - 128) * factor + 128
+    
+    # Cắt giá trị thừa (clip) và chuyển về uint8
+    return np.clip(contrasted, 0, 255).astype(np.uint8)
+
 

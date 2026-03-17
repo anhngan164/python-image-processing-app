@@ -53,7 +53,7 @@ class BottomToolbar(ctk.CTkFrame):
         ctk.CTkLabel(center_frame, text="|", text_color="gray50").pack(side="left", padx=10)
 
         create_tool_btn("-", width=50, name="Zoom Out", command=self.app.zoom_out).pack(side="left", padx=5, pady=20)
-        create_tool_btn("100%", width=80, name="Reset Zoom", command=self.app.reset_zoom).pack(side="left", padx=5, pady=20) 
+        #create_tool_btn("100%", width=80, name="Reset Zoom", command=self.app.reset_zoom).pack(side="left", padx=5, pady=20) 
         create_tool_btn("+", width=50, name="Zoom In", command=self.app.zoom_in).pack(side="left", padx=5, pady=20)
         
         # --- CỘT PHẢI: Save/Cancel ---

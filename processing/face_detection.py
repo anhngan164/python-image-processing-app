@@ -330,7 +330,7 @@ def detect_faces_test(img, sample_path):
                                        f"{input_img_path}/input.dat", 
                                        WIDTH, HEIGHT,
                                        FEATURE_NUM, SUB_VECTO_SIZE)
-    print(most_similar_name)
+    print(f"Input picture is most similar to {most_similar_name}")
 
 def detect_faces(image, sample_path):
     print("PROCESSING: Executing Face Detection...")

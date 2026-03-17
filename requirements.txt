@@ -5,3 +5,5 @@ opencv-python-headless
 scipy
 scikit-image>=0.22.0
 matplotlib
+rembg
+onnxruntime

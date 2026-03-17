@@ -66,6 +66,11 @@ class RightPanel(ctk.CTkFrame):
                        on_release=self.app.finalize_slider_adjustment)
         blur_slider.set(1)  # Set default to 1 (no blur)
 
+        self.add_label("Contrast:")
+        contrast_slider = self.add_slider(from_=0.5, to=2.0, command=self.app.apply_contrast, step=0.1, 
+                                  on_release=self.app.finalize_slider_adjustment)
+        contrast_slider.set(1.0)  # Set default to 1.0 (no contrast change)
+
     def show_edge_options(self):
         self.clear_widgets()
         self.title_label.configure(text="EDGE DETECT")

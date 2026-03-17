@@ -80,6 +80,7 @@ class App(ctk.CTk):
             self.original_image = img_array.copy()
             self.current_image = img_array.copy()
             self.current_zoom = 1.0   # <--- thêm dòng này
+            self.slider_base_image = None
             # Clear history when loading a new image
             self.undo_stack = []
             self.redo_stack = []
@@ -191,6 +192,7 @@ class App(ctk.CTk):
         print("SYSTEM: Closing image...")
         self.original_image = None
         self.current_image = None
+        self.slider_base_image = None
         
         # Xóa ảnh trên Canvas
         self.image_canvas.reset()
@@ -339,6 +341,47 @@ class App(ctk.CTk):
             self.update_image_info()
         except Exception as e:
             print(f"BLUR ERROR: {e}")
+    
+    def apply_contrast(self, value):
+        """Apply contrast adjustment using slider base image to avoid accumulation."""
+        # 1. Kiểm tra nếu chưa có ảnh thì thoát
+        if self.current_image is None:
+            return
+        
+        # 2. Khóa ảnh gốc (Base Image) khi bắt đầu tương tác với Slider
+        # Giống hệt logic của apply_blur
+        if self.slider_base_image is None:
+            self.slider_base_image = self.current_image.copy()
+            print(f"Locked base image for contrast adjustment")
+        
+        try:
+            # 3. Lưu vị trí khung nhìn (Zoom/Pan) hiện tại
+            try:
+                view = self.image_canvas.get_view()
+            except Exception:
+                view = None
+            
+            # 4. Gọi hàm xử lý toán học (backend)
+            # Lưu ý: value từ slider thường là string, cần ép kiểu float
+            # Gọi hàm adjust_contrast từ module color
+            new_image = color.adjust_contrast(self.slider_base_image, float(value))
+            
+            # 5. Cập nhật ảnh hiện tại
+            self.current_image = new_image
+            
+            # 6. Hiển thị ảnh và khôi phục vị trí khung nhìn
+            self.image_canvas.display(self.current_image, fit=False)
+            if view is not None:
+                try:
+                    self.image_canvas.set_view(*view)
+                except Exception:
+                    pass
+            
+            # 7. Cập nhật thông tin ảnh (Histogram, Info...)
+            self.update_image_info()
+
+        except Exception as e:
+            print(f"CONTRAST ERROR: {e}")
     
     def finalize_slider_adjustment(self):
         """Called when slider is released - push to undo stack but keep base locked."""
